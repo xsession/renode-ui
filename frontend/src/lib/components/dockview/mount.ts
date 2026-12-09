@@ -10,8 +10,8 @@ import {
   type SpiOpenedArgs,
   type SensorType,
   Sensor,
-  SensorTypeFromString,
   GetSensorSourceValue,
+  SensorValueRepresentation,
 } from 'renode-ws-api';
 import {
   ACTIONS_MANAGER,
@@ -70,7 +70,7 @@ interface CreatePanelArgs {
 
 const DEFAULT_PANEL_DIRECTION: Partial<Record<PanelType, { direction: string }>> = {
   'Renode Logs': { direction: 'below' },
-  UARTs: { direction: 'right' },
+  UART: { direction: 'right' },
   Displays: { direction: 'right' },
   SPI: { direction: 'right' },
   CAN: { direction: 'right' },
@@ -127,7 +127,7 @@ export const createUartPanel = async ({
 }) => {
   await createPanel({
     dockview,
-    panelType: 'UARTs',
+    panelType: 'UART',
     predefinedMachine: uartArgs.machineName,
     predefinedPeripheral: uartArgs.name,
   });
@@ -219,7 +219,7 @@ export const registerWSProxyCallbacks = ({
 
     for (const [id, type] of openPanelsManager.entries()) {
       if (
-        type === 'UARTs' ||
+        type === 'UART' ||
         type === 'Sensors' ||
         type === 'Displays' ||
         type === 'CAN' ||
@@ -274,12 +274,11 @@ export const registerWSProxyActions = () => {
       machine: string;
       peripheral: string;
       measurand: SensorType;
-      type: 'raw' | 'percent' | 'discrete';
+      type: SensorValueRepresentation;
       value: any;
     }) => {
       const sensor = new Sensor(machine, peripheral, { [measurand]: type });
-      const sensorType = SensorTypeFromString(measurand);
-      const sensorValue = GetSensorSourceValue(sensorType!, type, value, true);
+      const sensorValue = GetSensorSourceValue(measurand, type, value, true);
       ws.setSensorSourceValue(sensor, measurand, type, sensorValue);
     },
     { description: 'Set sensor value' },
@@ -297,12 +296,11 @@ export const registerWSProxyActions = () => {
       machine: string;
       peripheral: string;
       measurand: SensorType;
-      type: 'raw' | 'percent';
+      type: Extract<SensorValueRepresentation, 'raw' | 'percent'>;
       value: number;
     }) => {
       const sensor = new Sensor(machine, peripheral, { [measurand]: type });
-      const sensorType = SensorTypeFromString(measurand);
-      const sensorValue = GetSensorSourceValue(sensorType!, type, value, true);
+      const sensorValue = GetSensorSourceValue(measurand, type, value, true);
       ws.setSensorSourceRelativeValue(sensor, measurand, type, sensorValue);
     },
     { description: 'Change sensor value relatively' },
